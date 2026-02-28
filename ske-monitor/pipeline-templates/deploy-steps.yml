@@ -1,0 +1,86 @@
+# ============================================================
+# Reusable deployment steps template for SKE
+# ============================================================
+
+parameters:
+  - name: imageTag
+    type: string
+  - name: namespace
+    type: string
+  - name: cluster
+    type: string
+
+steps:
+  - script: |
+      # Install kubectl and oc if not present
+      which oc || (curl -L https://mirror.openshift.com/pub/openshift-v4/clients/oc/latest/linux/oc.tar.gz | tar xz && mv oc /usr/local/bin/)
+      which kubectl || (curl -LO "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl" && chmod +x kubectl && mv kubectl /usr/local/bin/)
+    displayName: "Ensure CLI tools"
+
+  - script: |
+      # Login to SKE cluster
+      if [ "${{ parameters.cluster }}" == "sket011" ]; then
+        API_URL="https://api-sket011-stq.50933.app.standardchartered.com:6443"
+        AUTH_URL="https://auth-stq.50933.app.standardchartered.com"
+      else
+        API_URL="https://api-sket415-stq.50933.app.standardchartered.com:6443"
+        AUTH_URL="https://auth-stq.50933.app.standardchartered.com"
+      fi
+
+      oc login "${API_URL}" \
+        --username="$(SKE_USERNAME)" \
+        --password="$(SKE_PASSWORD)" \
+        --insecure-skip-tls-verify=true \
+        -i 2>/dev/null || true
+
+      kubectl config set-context --current --namespace="${{ parameters.namespace }}"
+    displayName: "Login to SKE ${{ parameters.cluster }}"
+    env:
+      SKE_USERNAME: $(SKE_SERVICE_ACCOUNT)
+      SKE_PASSWORD: $(SKE_SERVICE_PASSWORD)
+
+  - script: |
+      IMAGE="artifactory.global.standardchartered.com/gr-images-products/ske-monitor:${{ parameters.imageTag }}"
+      NAMESPACE="${{ parameters.namespace }}"
+      DEPLOY_NAME="ske-monitor"
+
+      echo "Deploying ${IMAGE} to namespace ${NAMESPACE}..."
+
+      # Update deployment image
+      kubectl set image deployment/${DEPLOY_NAME} \
+        ske-monitor="${IMAGE}" \
+        -n "${NAMESPACE}" \
+        --record=false 2>/dev/null || \
+      kubectl create deployment ${DEPLOY_NAME} \
+        --image="${IMAGE}" \
+        -n "${NAMESPACE}" \
+        --dry-run=client -o yaml | \
+      kubectl apply -f -
+
+      # Wait for rollout
+      kubectl rollout status deployment/${DEPLOY_NAME} \
+        -n "${NAMESPACE}" \
+        --timeout=5m
+
+      echo "Deployment complete!"
+      kubectl get pods -n "${NAMESPACE}" -l app=${DEPLOY_NAME}
+    displayName: "Deploy to ${{ parameters.namespace }}"
+
+  - script: |
+      NAMESPACE="${{ parameters.namespace }}"
+      DEPLOY_NAME="ske-monitor"
+
+      # Verify deployment is healthy
+      READY=$(kubectl get deployment ${DEPLOY_NAME} \
+        -n "${NAMESPACE}" \
+        -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+
+      if [ "${READY}" -gt "0" ]; then
+        echo "Deployment healthy: ${READY} replicas ready"
+        exit 0
+      else
+        echo "Warning: No ready replicas found"
+        kubectl describe deployment ${DEPLOY_NAME} -n "${NAMESPACE}"
+        exit 1
+      fi
+    displayName: "Verify Deployment Health"

@@ -1,0 +1,36 @@
+# SKE Kubernetes Cluster Configurations
+# Update credentials via environment variables or .env file for security
+
+clusters:
+  - id: cluster_1
+    name: "Cluster 1 (sket011)"
+    api_url: "https://api-sket011-stq.50933.app.standardchartered.com:6443"
+    auth_url: "https://auth-stq.50933.app.standardchartered.com"
+    username: "svc.s2bsecnp.001.dev"
+    password: "${CLUSTER_1_PASSWORD}"
+    namespaces:
+      - "t-26066-s2bsecpt-v1"
+      - "t-26066-s2bsecks-s2b-security"
+    login_flag: "-i"
+    verify_ssl: false
+
+  - id: cluster_2
+    name: "Cluster 2 (sket415)"
+    api_url: "https://api-sket415-stq.50933.app.standardchartered.com:6443"
+    auth_url: "https://auth-stq.50933.app.standardchartered.com"
+    username: "svc.s2bsecnp.001.dev"
+    password: "${CLUSTER_2_PASSWORD}"
+    namespaces:
+      - "t-26066-secgwan-sit1"
+      - "t-26066-secgwan-cui"
+      - "t-26066-secgwan-cit1"
+      - "t-26066-secgwan-sit2"
+    login_flag: "-i"
+    verify_ssl: false
+
+ui:
+  warning_color: "#FF8C00"
+  error_color: "#E81123"
+  info_color: "#00188F"
+  refresh_interval_seconds: 30
+  theme: "dark"

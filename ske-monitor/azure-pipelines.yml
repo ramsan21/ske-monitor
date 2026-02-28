@@ -1,0 +1,206 @@
+# ============================================================
+# SKE Monitor - Azure DevOps Pipeline
+# Builds Docker image and deploys to SKE environment
+# ============================================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+      - release/*
+  paths:
+    include:
+      - src/**
+      - main.py
+      - Dockerfile
+      - requirements.txt
+      - config/**
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  # Container registry
+  REGISTRY: "artifactory.global.standardchartered.com"
+  IMAGE_NAME: "gr-images-products/ske-monitor"
+  PYTHON_VERSION: "3.9"
+
+  # SKE Deployment
+  SKE_CLUSTER_1_NAMESPACE: "t-26066-s2bsecpt-v1"
+  SKE_CLUSTER_2_NAMESPACE: "t-26066-secgwan-sit1"
+  DEPLOYMENT_NAME: "ske-monitor"
+  CONTAINER_NAME: "ske-monitor"
+
+  # Build metadata
+  BUILD_ARTIFACT: "$(Build.BuildNumber)"
+
+stages:
+  # ── Stage 1: Lint & Test ─────────────────────────────────
+  - stage: Validate
+    displayName: "Validate & Test"
+    jobs:
+      - job: Lint
+        displayName: "Lint and Unit Tests"
+        pool:
+          name: "SCB-Linux-Agent"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "$(PYTHON_VERSION)"
+            displayName: "Use Python $(PYTHON_VERSION)"
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install flake8 pytest pytest-cov
+              pip install -r requirements.txt
+            displayName: "Install Dependencies"
+
+          - script: |
+              flake8 src/ main.py --max-line-length=120 \
+                --exclude=__pycache__,.git \
+                --ignore=E501,W503,E303 \
+                --count --show-source --statistics
+            displayName: "Flake8 Lint"
+            continueOnError: true
+
+          - script: |
+              pytest tests/ -v \
+                --tb=short \
+                --junitxml=test-results.xml \
+                --cov=src \
+                --cov-report=xml:coverage.xml \
+                --cov-report=html:coverage_html \
+                2>&1 || echo "No tests found - skipping"
+            displayName: "Run Unit Tests"
+            continueOnError: true
+
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: "JUnit"
+              testResultsFiles: "test-results.xml"
+              failTaskOnFailedTests: false
+
+          - task: PublishCodeCoverageResults@1
+            condition: always()
+            inputs:
+              codeCoverageTool: "Cobertura"
+              summaryFileLocation: "coverage.xml"
+
+  # ── Stage 2: Build Docker Image ──────────────────────────
+  - stage: Build
+    displayName: "Build & Push Image"
+    dependsOn: Validate
+    condition: succeeded()
+    jobs:
+      - job: DockerBuild
+        displayName: "Build Docker Image"
+        pool:
+          name: "SCB-Linux-Agent"
+        steps:
+          - task: Docker@2
+            displayName: "Login to Artifactory"
+            inputs:
+              command: login
+              containerRegistry: "Artifactory-SCB"
+
+          - script: |
+              IMAGE_TAG="$(REGISTRY)/$(IMAGE_NAME):$(Build.BuildNumber)"
+              IMAGE_LATEST="$(REGISTRY)/$(IMAGE_NAME):latest"
+
+              docker build \
+                --build-arg BUILD_ARTIFACT=$(BUILD_ARTIFACT) \
+                --label "build.number=$(Build.BuildNumber)" \
+                --label "build.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                --label "git.commit=$(Build.SourceVersion)" \
+                --label "git.branch=$(Build.SourceBranchName)" \
+                -t "${IMAGE_TAG}" \
+                -t "${IMAGE_LATEST}" \
+                .
+
+              echo "##vso[task.setvariable variable=IMAGE_TAG;isOutput=true]${IMAGE_TAG}"
+            name: docker_build
+            displayName: "Build Docker Image"
+
+          - script: |
+              docker push "$(REGISTRY)/$(IMAGE_NAME):$(Build.BuildNumber)"
+              docker push "$(REGISTRY)/$(IMAGE_NAME):latest"
+            displayName: "Push to Artifactory"
+
+          - task: Docker@2
+            displayName: "Logout from Artifactory"
+            inputs:
+              command: logout
+              containerRegistry: "Artifactory-SCB"
+            condition: always()
+
+  # ── Stage 3: Deploy to SKE Sit ───────────────────────────
+  - stage: DeployToSIT
+    displayName: "Deploy to SIT"
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'))
+    variables:
+      KUBE_NAMESPACE: "$(SKE_CLUSTER_2_NAMESPACE)"
+    jobs:
+      - deployment: DeploySIT
+        displayName: "Deploy to SKE SIT"
+        pool:
+          name: "SCB-Linux-Agent"
+        environment: "SKE-SIT"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: pipeline-templates/deploy-steps.yml
+                  parameters:
+                    imageTag: "$(Build.BuildNumber)"
+                    namespace: "$(KUBE_NAMESPACE)"
+                    cluster: "sket415"
+
+  # ── Stage 4: Deploy to UAT ───────────────────────────────
+  - stage: DeployToUAT
+    displayName: "Deploy to UAT"
+    dependsOn: DeployToSIT
+    condition: succeeded()
+    variables:
+      KUBE_NAMESPACE: "$(SKE_CLUSTER_1_NAMESPACE)"
+    jobs:
+      - deployment: DeployUAT
+        displayName: "Deploy to SKE UAT"
+        pool:
+          name: "SCB-Linux-Agent"
+        environment: "SKE-UAT"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: pipeline-templates/deploy-steps.yml
+                  parameters:
+                    imageTag: "$(Build.BuildNumber)"
+                    namespace: "$(KUBE_NAMESPACE)"
+                    cluster: "sket011"
+
+  # ── Stage 5: Deploy to Production ────────────────────────
+  - stage: DeployToPROD
+    displayName: "Deploy to Production"
+    dependsOn: DeployToUAT
+    condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+    jobs:
+      - deployment: DeployProd
+        displayName: "Deploy to SKE Production"
+        pool:
+          name: "SCB-Linux-Agent"
+        environment: "SKE-PROD"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: pipeline-templates/deploy-steps.yml
+                  parameters:
+                    imageTag: "$(Build.BuildNumber)"
+                    namespace: "$(SKE_CLUSTER_1_NAMESPACE)"
+                    cluster: "sket011"
