@@ -1,0 +1,32 @@
+# Facial Recognition Configuration
+
+# Detection Parameters
+detection:
+  scale_factor: 1.1
+  min_neighbors: 5
+  min_face_size: [30, 30]
+  max_face_size: [500, 500]
+
+# Recognition Parameters
+recognition:
+  model: 'hog'  # 'hog' or 'cnn'
+  distance_threshold: 0.6
+  confidence_threshold: 0.6
+
+# Paths
+paths:
+  models_dir: 'models'
+  data_dir: 'data'
+  output_dir: 'output'
+  encodings_file: 'models/known_faces.pkl'
+
+# Video Processing
+video:
+  frame_skip: 1
+  max_fps: 30
+  display_size: [800, 600]
+
+# Logging
+logging:
+  level: 'INFO'
+  log_file: 'facial_recognition.log'
