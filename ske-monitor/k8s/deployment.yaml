@@ -6,11 +6,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ske-monitor
-  namespace: t-26066-s2bsecpt-v1
+  namespace: YOUR_NAMESPACE   # Replace with your namespace
   labels:
     app: ske-monitor
     version: "1.0.0"
-    team: s2bsecurity
+    team: your-team
 spec:
   replicas: 1
   selector:
@@ -29,7 +29,7 @@ spec:
         fsGroup: 29001
       containers:
         - name: ske-monitor
-          image: artifactory.global.standardchartered.com/gr-images-products/ske-monitor:latest
+          image: YOUR_REGISTRY/ske-monitor:latest   # Replace with your image registry
           imagePullPolicy: Always
           env:
             - name: QT_QPA_PLATFORM
@@ -96,14 +96,14 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: ske-monitor-sa
-  namespace: t-26066-s2bsecpt-v1
+  namespace: YOUR_NAMESPACE   # Replace with your namespace
 
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: ske-monitor
-  namespace: t-26066-s2bsecpt-v1
+  namespace: YOUR_NAMESPACE   # Replace with your namespace
   labels:
     app: ske-monitor
 spec:

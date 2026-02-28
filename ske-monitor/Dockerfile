@@ -4,7 +4,7 @@
 # ============================================================
 
 # ── Stage 1: Builder ─────────────────────────────────────
-FROM artifactory.global.standardchartered.com/gr-images-products/ech-bases/gte-10775/python:3.9-micro-055961 AS BUILD
+FROM python:3.9-slim AS BUILD
 
 WORKDIR /opt/app
 
@@ -25,7 +25,7 @@ RUN pip3 install --user --no-cache-dir -r ci/requirements.txt \
     && pip3 list | grep -i oracle
 
 # ── Stage 2: Runtime ──────────────────────────────────────
-FROM artifactory.global.standardchartered.com/gr-images-products/ech-bases/gte-10775/python:3.9-micro-055961 AS RUNTIME
+FROM python:3.9-slim AS RUNTIME
 
 # Set up user (same as base image convention)
 RUN groupadd -g 29001 -o testuser \

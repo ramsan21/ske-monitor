@@ -1,27 +1,27 @@
 # HashiCorp Vault Configuration
-# Sensitive values should be set via environment variables
+# All values must be set via environment variables or .env file
 
 vault:
-  endpoint: "https://vault-dev.sc.net:8200"
-  auth_path: "/v1/ccib/auth/approle/login"
+  endpoint: "${VAULT_ENDPOINT}"
+  auth_path: "${VAULT_AUTH_PATH}"
   role_id: "${VAULT_ROLE_ID}"
   secret_id: "${VAULT_SECRET_ID}"
-  namespace: "hldg2030s0k.standardchartered.com"
-  mount: "scb"
+  namespace: "${VAULT_NAMESPACE}"
+  mount: "${VAULT_MOUNT}"
   verify_ssl: false
   timeout: 30
 
   # Database credential paths - mapped to display names
   db_credentials:
-    - id: "cc_tmx_usr"
-      display_name: "CC TMX User"
-      path: "scb/dc26066n_1268245676/pdbd_dc26066n_rw"
-      description: "CC TMX Database - Read/Write User"
+    - id: "db_credential_1"
+      display_name: "DB Credential 1"
+      path: "${VAULT_DB_PATH_1}"
+      description: "Database credential 1"
 
-    - id: "cc_tmx_usr2"
-      display_name: "CC TMX User 2"
-      path: "scb/dc26066n1_1131825585/pdbd_dc26066n1_rw"
-      description: "CC TMX Database 1 - Read/Write User"
+    - id: "db_credential_2"
+      display_name: "DB Credential 2"
+      path: "${VAULT_DB_PATH_2}"
+      description: "Database credential 2"
 
   # Local path for vault CLI (optional fallback)
-  local_path: "C:\\Users\\281641\\AppData\\Local\\Vault_Path\\vault.exe"
+  local_path: "${VAULT_CLI_PATH}"

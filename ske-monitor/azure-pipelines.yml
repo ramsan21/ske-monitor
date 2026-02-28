@@ -24,14 +24,14 @@ pr:
       - develop
 
 variables:
-  # Container registry
-  REGISTRY: "artifactory.global.standardchartered.com"
-  IMAGE_NAME: "gr-images-products/ske-monitor"
+  # Container registry - set these in ADO pipeline variables
+  REGISTRY: "$(CONTAINER_REGISTRY)"
+  IMAGE_NAME: "$(IMAGE_REPOSITORY)"
   PYTHON_VERSION: "3.9"
 
-  # SKE Deployment
-  SKE_CLUSTER_1_NAMESPACE: "t-26066-s2bsecpt-v1"
-  SKE_CLUSTER_2_NAMESPACE: "t-26066-secgwan-sit1"
+  # SKE Deployment - set these in ADO pipeline variables
+  SKE_CLUSTER_1_NAMESPACE: "$(CLUSTER_1_NAMESPACE)"
+  SKE_CLUSTER_2_NAMESPACE: "$(CLUSTER_2_NAMESPACE)"
   DEPLOYMENT_NAME: "ske-monitor"
   CONTAINER_NAME: "ske-monitor"
 

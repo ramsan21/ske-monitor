@@ -1,30 +1,30 @@
 # SKE Kubernetes Cluster Configurations
-# Update credentials via environment variables or .env file for security
+# All values must be set via environment variables or .env file
 
 clusters:
   - id: cluster_1
-    name: "Cluster 1 (sket011)"
-    api_url: "https://api-sket011-stq.50933.app.standardchartered.com:6443"
-    auth_url: "https://auth-stq.50933.app.standardchartered.com"
-    username: "svc.s2bsecnp.001.dev"
+    name: "Cluster 1"
+    api_url: "${CLUSTER_1_API_URL}"
+    auth_url: "${CLUSTER_1_AUTH_URL}"
+    username: "${CLUSTER_1_USERNAME}"
     password: "${CLUSTER_1_PASSWORD}"
     namespaces:
-      - "t-26066-s2bsecpt-v1"
-      - "t-26066-s2bsecks-s2b-security"
+      - "${CLUSTER_1_NAMESPACE_1}"
+      - "${CLUSTER_1_NAMESPACE_2}"
     login_flag: "-i"
     verify_ssl: false
 
   - id: cluster_2
-    name: "Cluster 2 (sket415)"
-    api_url: "https://api-sket415-stq.50933.app.standardchartered.com:6443"
-    auth_url: "https://auth-stq.50933.app.standardchartered.com"
-    username: "svc.s2bsecnp.001.dev"
+    name: "Cluster 2"
+    api_url: "${CLUSTER_2_API_URL}"
+    auth_url: "${CLUSTER_2_AUTH_URL}"
+    username: "${CLUSTER_2_USERNAME}"
     password: "${CLUSTER_2_PASSWORD}"
     namespaces:
-      - "t-26066-secgwan-sit1"
-      - "t-26066-secgwan-cui"
-      - "t-26066-secgwan-cit1"
-      - "t-26066-secgwan-sit2"
+      - "${CLUSTER_2_NAMESPACE_1}"
+      - "${CLUSTER_2_NAMESPACE_2}"
+      - "${CLUSTER_2_NAMESPACE_3}"
+      - "${CLUSTER_2_NAMESPACE_4}"
     login_flag: "-i"
     verify_ssl: false
 

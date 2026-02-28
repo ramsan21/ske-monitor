@@ -42,8 +42,8 @@ class VaultClient:
     TOKEN_REFRESH_BUFFER = 300  # refresh 5 min before expiry
 
     def __init__(self, vault_config: Dict):
-        self.endpoint = vault_config.get("endpoint", "https://vault-dev.sc.net:8200").rstrip("/")
-        self.auth_path = vault_config.get("auth_path", "/v1/ccib/auth/approle/login")
+        self.endpoint = vault_config.get("endpoint", "").rstrip("/")
+        self.auth_path = vault_config.get("auth_path", "")
         self.role_id = self._resolve_env(vault_config.get("role_id", ""))
         self.secret_id = self._resolve_env(vault_config.get("secret_id", ""))
         self.verify_ssl = vault_config.get("verify_ssl", False)
@@ -69,22 +69,17 @@ class VaultClient:
     def _build_db_connection_map(self, vault_config: Dict) -> Dict[str, Dict]:
         """
         Build a map of credential ID to DB connection info.
-        In production these would come from Vault's dynamic secrets or a config.
-        The URLs seen in VaultConfig.HEIC contain host/service/port info.
+        Host/service/port are read from environment variables or returned by Vault.
         """
-        # Extracted from VaultConfig.HEIC - the static-creds paths include host info
-        return {
-            "cc_tmx_usr": {
-                "host": "pdbd.dc26066n.rw.standardchartered.com",
-                "service": "dc26066n",
-                "port": "1521",
-            },
-            "cc_tmx_usr2": {
-                "host": "pdbd.dc26066n1.rw.standardchartered.com",
-                "service": "dc26066n1",
-                "port": "1521",
-            },
-        }
+        conn_map = {}
+        for cred in vault_config.get("db_credentials", []):
+            cred_id = cred.get("id", "")
+            conn_map[cred_id] = {
+                "host": os.environ.get(f"{cred_id.upper()}_HOST", ""),
+                "service": os.environ.get(f"{cred_id.upper()}_SERVICE", ""),
+                "port": os.environ.get(f"{cred_id.upper()}_PORT", ""),
+            }
+        return conn_map
 
     def authenticate(self) -> bool:
         """Authenticate to Vault using AppRole and get a client token."""

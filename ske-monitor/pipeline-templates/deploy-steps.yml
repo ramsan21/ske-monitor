@@ -18,13 +18,13 @@ steps:
     displayName: "Ensure CLI tools"
 
   - script: |
-      # Login to SKE cluster
-      if [ "${{ parameters.cluster }}" == "sket011" ]; then
-        API_URL="https://api-sket011-stq.50933.app.standardchartered.com:6443"
-        AUTH_URL="https://auth-stq.50933.app.standardchartered.com"
+      # Login to SKE cluster - API URLs set via ADO pipeline variables
+      if [ "${{ parameters.cluster }}" == "cluster_1" ]; then
+        API_URL="$(CLUSTER_1_API_URL)"
+        AUTH_URL="$(CLUSTER_1_AUTH_URL)"
       else
-        API_URL="https://api-sket415-stq.50933.app.standardchartered.com:6443"
-        AUTH_URL="https://auth-stq.50933.app.standardchartered.com"
+        API_URL="$(CLUSTER_2_API_URL)"
+        AUTH_URL="$(CLUSTER_2_AUTH_URL)"
       fi
 
       oc login "${API_URL}" \
@@ -40,7 +40,7 @@ steps:
       SKE_PASSWORD: $(SKE_SERVICE_PASSWORD)
 
   - script: |
-      IMAGE="artifactory.global.standardchartered.com/gr-images-products/ske-monitor:${{ parameters.imageTag }}"
+      IMAGE="$(CONTAINER_REGISTRY)/$(IMAGE_REPOSITORY):${{ parameters.imageTag }}"
       NAMESPACE="${{ parameters.namespace }}"
       DEPLOY_NAME="ske-monitor"
 
